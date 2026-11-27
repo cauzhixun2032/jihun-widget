@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>이지훈 · 시계와 날씨</title>
+<style>
+:root{--bg:#141016;--card:#1d1820;--line:#2e2633;--fg:#ece6df;--sub:#a59a93;--pu:#9a7fe0;--br:#b8875e}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+.w{height:100%;padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.top{text-align:center;border-bottom:1px solid var(--line);padding-bottom:12px}
+.top .k{font-size:11px;letter-spacing:.5em;color:var(--br)}
+.top .n{font-size:22px;font-weight:700;letter-spacing:.35em;margin-top:6px}
+.top .n b{color:var(--pu)}
+.grid{flex:1;display:grid;grid-template-columns:1.1fr 1fr;gap:14px;min-height:0}
+.c{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+svg{width:100%;max-width:170px;height:auto}
+.t{font-size:22px;font-weight:600;letter-spacing:1px;font-variant-numeric:tabular-nums;margin-top:8px}
+.d{font-size:12px;color:var(--sub);margin-top:2px}
+.lab{font-size:11px;letter-spacing:.3em;color:var(--br);margin-bottom:8px}
+.ic{font-size:42px;line-height:1}
+.tp{font-size:34px;font-weight:700;margin-top:6px}
+.tp small{font-size:16px;color:var(--sub);font-weight:500}
+.ds{font-size:13px;margin-top:4px}
+.mm{font-size:12px;color:var(--sub);margin-top:6px;text-align:center}
+.bar{display:flex;gap:6px;margin-top:10px;width:100%}
+.bar div{flex:1;text-align:center;font-size:11px;color:var(--sub);background:#241e28;border-radius:8px;padding:6px 0}
+.bar b{display:block;color:var(--fg);font-size:13px;margin-top:2px}
+@media (max-width:420px){.grid{grid-template-columns:1fr}}
+</style></head><body><div class="w">
+<div class="top"><div class="k">대표 프로필</div><div class="n">이지훈 <b>·</b> 이은평</div></div>
+<div class="grid">
+<div class="c"><svg viewBox="-110 -110 220 220" id="c"></svg><div class="t" id="t"></div><div class="d" id="d"></div></div>
+<div class="c"><div class="lab">서울 날씨</div><div class="ic" id="wi">·</div><div class="tp" id="wt">--<small>°C</small></div><div class="ds" id="wd">불러오는 중</div><div class="mm" id="wm"></div><div class="bar" id="wf"></div></div>
+</div></div>
+<script>
+const s=document.getElementById('c'),NS='http://www.w3.org/2000/svg';
+function el(n,a){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);s.appendChild(e);return e}
+el('circle',{r:104,fill:'none',stroke:'#2e2633','stroke-width':2});
+for(let i=0;i<60;i++){const a=i*6*Math.PI/180,big=i%5==0,r1=big?82:90,r2=98;
+el('line',{x1:Math.sin(a)*r1,y1:-Math.cos(a)*r1,x2:Math.sin(a)*r2,y2:-Math.cos(a)*r2,stroke:big?'#ece6df':'#6b6070','stroke-width':big?3:1,'stroke-linecap':'round'})}
+const h=el('line',{x1:0,y1:10,x2:0,y2:-48,stroke:'#ece6df','stroke-width':5,'stroke-linecap':'round'});
+const m=el('line',{x1:0,y1:12,x2:0,y2:-76,stroke:'#b8875e','stroke-width':3,'stroke-linecap':'round'});
+const sc=el('line',{x1:0,y1:16,x2:0,y2:-88,stroke:'#9a7fe0','stroke-width':1.5,'stroke-linecap':'round'});
+el('circle',{r:4,fill:'#9a7fe0'});
+const W=['일','월','화','수','목','금','토'],p=x=>String(x).padStart(2,'0');
+function now(){return new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Seoul'}))}
+function tick(){const n=now(),S=n.getSeconds(),M=n.getMinutes()+S/60,H=n.getHours()%12+M/60;
+h.setAttribute('transform','rotate('+H*30+')');m.setAttribute('transform','rotate('+M*6+')');sc.setAttribute('transform','rotate('+S*6+')');
+document.getElementById('t').textContent=p(n.getHours())+':'+p(n.getMinutes())+':'+p(S);
+document.getElementById('d').textContent=n.getFullYear()+'년 '+(n.getMonth()+1)+'월 '+n.getDate()+'일 ('+W[n.getDay()]+')';}
+tick();setInterval(tick,1000);
+function wx(c){if(c==0)return['☀️','맑음'];if(c<=2)return['🌤','구름 조금'];if(c==3)return['☁️','흐림'];if(c<=48)return['🌫','안개'];if(c<=57)return['🌦','이슬비'];if(c<=67)return['🌧','비'];if(c<=77)return['🌨','눈'];if(c<=82)return['🌧','소나기'];if(c<=86)return['🌨','눈 소나기'];return['⛈','뇌우']}
+async function load(){try{
+const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.978&current=temperature_2m,weather_code,apparent_temperature,relative_humidity_2m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Asia%2FSeoul&forecast_days=4');
+const j=await r.json(),c=j.current,[i,d]=wx(c.weather_code);
+document.getElementById('wi').textContent=i;
+document.getElementById('wt').innerHTML=Math.round(c.temperature_2m)+'<small>°C</small>';
+document.getElementById('wd').textContent=d;
+document.getElementById('wm').textContent='체감 '+Math.round(c.apparent_temperature)+'° · 습도 '+c.relative_humidity_2m+'% · 최고 '+Math.round(j.daily.temperature_2m_max[0])+'° / 최저 '+Math.round(j.daily.temperature_2m_min[0])+'°';
+let f='';for(let k=1;k<4;k++){const dt=new Date(j.daily.time[k]+'T00:00:00');f+='<div>'+W[dt.getDay()]+'<b>'+wx(j.daily.weather_code[k])[0]+' '+Math.round(j.daily.temperature_2m_max[k])+'°</b></div>'}
+document.getElementById('wf').innerHTML=f;
+}catch(e){document.getElementById('wd').textContent='날씨를 불러오지 못했어요'}}
+load();setInterval(load,1800000);
+</script></body></html>
